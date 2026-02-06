@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>can you?</title><meta name="title" content="can you?"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hearts Day Sequence</title>
+<!-- Google Fonts for a fancy, simple font -->
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&amp;family=Sacramento&amp;display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Sacramento', cursive, sans-serif;
+    background-color: #fff0f5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+  }
+  #container {
+    text-align: center;
+    max-width: 600px;
+    position: relative;
+    z-index: 1;
+  }
+  .fancy-text {
+    font-family: 'Pacifico', cursive, sans-serif;
+    font-size: 2em;
+    margin-bottom: 20px;
+    color: #d6336c;
+  }
+  #yesNoContainer {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  button {
+    background-color: #ff69b4;
+    border: none;
+    padding: 10px 20px;
+    font-size: 1em;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    display: inline-block;
+  }
+  button:hover {
+    background-color: #ff85c1;
+  }
+</style>
+<!-- Google Fonts for fancy text -->
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&amp;family=Sacramento&amp;display=swap" rel="stylesheet">
+
+
+
+<!-- Background music, will only play at last interface -->
+<audio id="finalMusic" src="https://www.dropbox.com/scl/fi/4xd8pfvia85enp3g5nf5t/Lee-Hi-ONLY-Official-audio.mp3?rlkey=u0llpb0m4ueahvdb23b2v1n69&amp;st=kxh69qnh&amp;dl=1" preload="auto"></audio>
+
+<!-- Canvas for confetti hearts -->
+<canvas id="confettiCanvas" style="position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:9999;"></canvas>
+
+<div id="container">
+  <!-- Content will be injected here -->
+</div>
+
+<script>
+const container = document.getElementById('container');
+const music = document.getElementById('finalMusic');
+
+let noClickCount = 0;
+const noTexts = [
+  "Nope",
+  "Really?",
+  "Are you sure?",
+  "You mean it?",
+  "Last chance!",
+  "Final decision?",
+  "Think again..."
+];
+
+let yesButtonSize = 100; // initial size in px
+const sizeIncrement = 40; // size increase per "No"
+const animationDuration = 800; // animation duration
+
+// Flag to prevent multiple triggers after final decision
+let finalSequenceStarted = false;
+
+// Variables for confetti animation
+let confettiAnimationId = null;
+
+// Show initial interface
+function showInitialInterface() {
+  container.innerHTML = `
+    <div class="fancy-text">Hi there, hooman!</div>
+    <button id="nextBtn">→</button>
+  `;
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    // No music here
+    showSecondInterface();
+  });
+}
+
+function showSecondInterface() {
+  container.innerHTML = `
+    <div class="fancy-text">It's almost hearts day!</div>
+    <button id="nextBtn">→</button>
+  `;
+  document.getElementById('nextBtn').addEventListener('click', showThirdInterface);
+}
+
+function showThirdInterface() {
+  container.innerHTML = `
+    <div class="fancy-text">Be my Valentine?</div>
+    <button id="nextBtn">→</button>
+  `;
+  document.getElementById('nextBtn').addEventListener('click', showYesNoOptions);
+}
+
+function showYesNoOptions() {
+  // Reset size for Yes button
+  yesButtonSize = 100;
+  noClickCount = 0;
+  finalSequenceStarted = false;
+
+  const noExtraText = "Please say yes, it will make me super happy!";
+
+  container.innerHTML = `
+    <div id="yesNoContainer" style="display:flex; align-items:center; justify-content:center; gap:20px;">
+      <button id="yesBtn" style="width:${yesButtonSize}px; height:${yesButtonSize}px; font-size:${yesButtonSize/4}px;">Yes</button>
+      <div style="max-width:200px; text-align:left;">
+        <div style="margin-bottom:10px;">If not, you'll hurt my feelings.</div>
+        <div>${noExtraText}</div>
+        <button id="noBtn" style="margin-top:10px;">${noTexts[0]}</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('yesBtn').addEventListener('click', handleYes);
+  document.getElementById('noBtn').addEventListener('click', handleNo);
+}
+
+function handleNo() {
+  if (finalSequenceStarted) return;
+
+  const yesBtn = document.getElementById('yesBtn');
+
+  // Increase size significantly
+  yesButtonSize += sizeIncrement;
+
+  // Animate size change smoothly
+  animateButtonToSize(yesBtn, parseFloat(yesBtn.style.width), yesButtonSize, () => {
+    checkOverlapAndProceed();
+  });
+}
+
+function handleYes() {
+  if (finalSequenceStarted) return;
+
+  finalSequenceStarted = true;
+  const yesBtn = document.getElementById('yesBtn');
+  const targetSize = Math.max(window.innerWidth, window.innerHeight) * 1.2;
+  animateButtonToSize(yesBtn, parseFloat(yesBtn.style.width), targetSize, () => {
+    showFinalMessage();
+  });
+}
+
+function checkOverlapAndProceed() {
+  const yesBtn = document.getElementById('yesBtn');
+  const noBtn = document.getElementById('noBtn');
+
+  const yesRect = yesBtn.getBoundingClientRect();
+  const noRect = noBtn.getBoundingClientRect();
+
+  if (yesRect.right >= noRect.left) {
+    finalSequenceStarted = true;
+    showFinalMessage();
+  }
+}
+
+function showFinalMessage() {
+  // Play music only here
+  playMusic();
+
+  container.innerHTML = `
+    <div style="display:flex; flex-direction:column; align-items:center; gap:20px;">
+      <img src="https://c.tenor.com/HSxxt1scQXYAAAAC/tenor.gif" alt="Valentine GIF" style="max-width:80%; border-radius:10px;"/>
+      <div class="fancy-text" style="max-width:80%; text-align:center;">Yeyy! You're my Valentine now! There's no turning back mwehehehehe</div>
+    </div>
+  `;
+  launchConfetti(); // start continuous confetti
+}
+
+// Animate button to target size with easing
+function animateButtonToSize(button, startSize, targetSize, callback) {
+  const startTime = performance.now();
+
+  function animate(currentTime) {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / animationDuration, 1);
+    const easedProgress = 0.5 - Math.cos(progress * Math.PI) / 2;
+    const size = startSize + (targetSize - startSize) * easedProgress;
+
+    button.style.width = size + 'px';
+    button.style.height = size + 'px';
+    button.style.fontSize = (size / 4) + 'px';
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      button.style.width = targetSize + 'px';
+      button.style.height = targetSize + 'px';
+      button.style.fontSize = (targetSize / 4) + 'px';
+      if (callback) callback();
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// Play music only when "Yes" clicked
+function playMusic() {
+  if (music.paused) {
+    music.play().catch(() => {});
+  }
+}
+
+// Continuous confetti hearts animation
+function launchConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  const particles = [];
+  const particleCount = 120; // more particles for more confetti
+
+  for (let i = 0; i < particleCount; i++) {
+    particles.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * -window.innerHeight,
+      size: Math.random() * 12 + 8, // larger hearts
+      speedX: (Math.random() - 0.5) * 4,
+      speedY: Math.random() * 4 + 2,
+      color: `hsl(${Math.random() * 360}, 70%, 60%)`,
+      tilt: Math.random() * Math.PI * 2,
+      tiltSpeed: Math.random() * 0.04 + 0.02,
+    });
+  }
+
+  function drawHeart(cx, cy, size, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -size / 2);
+    ctx.bezierCurveTo(-size / 2, -size / 2, -size / 2, 0, 0, size / 2);
+    ctx.bezierCurveTo(size / 2, 0, size / 2, -size / 2, 0, -size / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (let p of particles) {
+      p.x += p.speedX;
+      p.y += p.speedY;
+      p.tilt += p.tiltSpeed;
+
+      if (p.y > window.innerHeight + p.size) {
+        p.x = Math.random() * window.innerWidth;
+        p.y = -p.size;
+      }
+
+      drawHeart(p.x + Math.sin(p.tilt) * 10, p.y, p.size, p.color);
+    }
+    confettiAnimationId = requestAnimationFrame(animate);
+  }
+
+  animate();
+}
+
+// To stop confetti later if needed
+function stopConfetti() {
+  if (confettiAnimationId) {
+    cancelAnimationFrame(confettiAnimationId);
+  }
+}
+
+// Initialize the sequence
+showInitialInterface();
+</script>
+
+<script src="./script.js"></script></body></html>
